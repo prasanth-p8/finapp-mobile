@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { Wallet, TxnPage } from "../types";
+import type { Wallet, TxnPage, Txn } from "../types";
 
 export const getWallet = () =>
   api.get<Wallet>("/users/wallet").then((r) => r.data);
@@ -28,3 +28,8 @@ export const sendMoney = (body: {
       balance: number;
     }>("/transactions/send", body)
     .then((r) => r.data);
+
+export const getTransaction = (txnId: string) =>
+  api
+    .get<{ transaction: Txn }>(`/transactions/${txnId}`)
+    .then((r) => r.data.transaction);

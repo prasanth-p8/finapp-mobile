@@ -40,6 +40,10 @@ export default function RootLayout() {
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="send" />
+          <Stack.Screen
+            name="transaction/[txnId]"
+            options={{ headerShown: true, title: "Transaction details" }}
+          />
         </Stack.Protected>
       </Stack>
     </QueryClientProvider>
