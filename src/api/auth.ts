@@ -3,6 +3,7 @@ import { api } from "./client";
 import { useAuthStore, TOKEN_KEY } from "../store/auth";
 import { storage } from "../utils/storage";
 import type { User } from "../types";
+import { useLockStore } from "../store/lock";
 
 type AuthResponse = { token: string; user: User };
 
@@ -22,6 +23,7 @@ export const setPin = (pin: string) =>
 // Runs once on app start: restores a saved login
 export async function bootstrapSession() {
   try {
+    await useLockStore.getState().load();
     const token = await storage.get(TOKEN_KEY);
     if (token) {
       try {

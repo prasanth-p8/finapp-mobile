@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth";
 import { bootstrapSession } from "../api/auth";
+import { AppLock } from "../components/AppLock";
 
 const queryClient = new QueryClient();
 
@@ -46,6 +47,7 @@ export default function RootLayout() {
           />
         </Stack.Protected>
       </Stack>
+      {ready && <AppLock />}
     </QueryClientProvider>
   );
 }

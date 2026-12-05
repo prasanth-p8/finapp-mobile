@@ -1,3 +1,18 @@
+export type User = {
+  id: string;
+  name: string;
+  phone: string;
+  upiId: string;
+  balance: number; // paise
+  hasPin: boolean;
+};
+
+export type Wallet = {
+  name: string;
+  upiId: string;
+  balance: number; // paise
+};
+
 export type Txn = {
   txnId: string;
   direction: "sent" | "received";
@@ -15,10 +30,4 @@ export type TxnPage = {
   limit: number;
   total: number;
   items: Txn[];
-};
-
-export type Wallet = {
-  name: string;
-  upiId: string;
-  balance: number; // paise
 };

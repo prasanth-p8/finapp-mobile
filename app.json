@@ -26,6 +26,16 @@
     "plugins": [
       "expo-router",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "FinApp uses the camera to scan payment QR codes."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "FinApp uses Face ID to unlock the app." }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",
