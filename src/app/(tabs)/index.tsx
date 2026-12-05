@@ -15,6 +15,8 @@ import { useRecentTransactions } from "../../hooks/useTransactions";
 import { TransactionItem } from "../../components/TransactionItem";
 import { formatINR } from "../../utils/format";
 import { useAuthStore } from "../../store/auth";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../../theme";
 
 export default function Home() {
   const router = useRouter();
@@ -63,15 +65,22 @@ export default function Home() {
         </View>
 
         <View style={s.actions}>
-          <Action label="Send" icon="↗" onPress={() => router.push("/send")} />
-          <Action label="Scan" icon="⌗" onPress={() => router.push("/scan")} />
+          <Action
+            label="Send"
+            icon="paper-plane-outline"
+            onPress={() => router.push("/send")}
+          />
+          <Action
+            label="Scan"
+            icon="qr-code-outline"
+            onPress={() => router.push("/scan")}
+          />
           <Action
             label="History"
-            icon="☰"
+            icon="receipt-outline"
             onPress={() => router.push("/history")}
           />
         </View>
-
         <Text style={s.section}>Recent transactions</Text>
         {recent.isLoading ? (
           <ActivityIndicator style={{ marginTop: 20 }} />
@@ -99,13 +108,13 @@ function Action({
   onPress,
 }: {
   label: string;
-  icon: string;
+  icon: React.ComponentProps<typeof Ionicons>["name"];
   onPress: () => void;
 }) {
   return (
     <Pressable style={s.action} onPress={onPress}>
       <View style={s.actionIcon}>
-        <Text style={s.actionIconText}>{icon}</Text>
+        <Ionicons name={icon} size={24} color={colors.primary} />
       </View>
       <Text style={s.actionLabel}>{label}</Text>
     </Pressable>
@@ -139,7 +148,6 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  actionIconText: { fontSize: 22, color: "#4f46e5" },
   actionLabel: { fontSize: 13, fontWeight: "600", color: "#374151" },
   section: {
     fontSize: 16,

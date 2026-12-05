@@ -36,6 +36,7 @@ export default function Profile() {
         <Text style={s.name}>{user?.name}</Text>
         <Text style={s.upi}>{user?.upiId}</Text>
         <Text style={s.phone}>{user?.phone}</Text>
+        {!!user?.email && <Text style={s.phone}>{user.email}</Text>}
 
         <View style={s.row}>
           <View style={{ flex: 1, paddingRight: 12 }}>

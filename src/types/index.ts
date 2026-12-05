@@ -2,6 +2,7 @@ export type User = {
   id: string;
   name: string;
   phone: string;
+  email: string | null; // null for accounts created before email was added
   upiId: string;
   balance: number; // paise
   hasPin: boolean;
@@ -23,6 +24,17 @@ export type Txn = {
   counterpartyName: string;
   counterpartyUpi: string;
   createdAt: string;
+};
+
+export type SupportInfo = {
+  contact: {
+    whatsapp: string; // digits with country code, e.g. 919876543210
+    phone: string;
+    email: string;
+    address: string;
+  };
+  dos: string[];
+  donts: string[];
 };
 
 export type TxnPage = {

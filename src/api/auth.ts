@@ -12,13 +12,43 @@ export const login = (phone: string, password: string) =>
     .post<AuthResponse>("/auth/login", { phone, password })
     .then((r) => r.data);
 
-export const register = (name: string, phone: string, password: string) =>
+export const register = (
+  name: string,
+  phone: string,
+  email: string,
+  password: string,
+) =>
   api
-    .post<AuthResponse>("/auth/register", { name, phone, password })
+    .post<AuthResponse>("/auth/register", { name, phone, email, password })
     .then((r) => r.data);
 
 export const setPin = (pin: string) =>
   api.post<{ user: User }>("/auth/set-pin", { pin }).then((r) => r.data);
+
+export const forgotPassword = (phone: string) =>
+  api
+    .post<{
+      message: string;
+      resendAfter: number; // seconds
+      devOtp?: string;
+    }>("/auth/forgot-password", {
+      phone,
+    })
+    .then((r) => r.data);
+
+export const resetPassword = (phone: string, otp: string, password: string) =>
+  api
+    .post<{ message: string }>("/auth/reset-password", {
+      phone,
+      otp,
+      password,
+    })
+    .then((r) => r.data);
+
+export const resetPin = (phone: string, password: string, pin: string) =>
+  api
+    .post<{ message: string }>("/auth/reset-pin", { phone, password, pin })
+    .then((r) => r.data);
 
 // Runs once on app start: restores a saved login
 export async function bootstrapSession() {
