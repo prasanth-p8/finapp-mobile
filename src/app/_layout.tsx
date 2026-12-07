@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth";
 import { bootstrapSession } from "../api/auth";
 import { AppLock } from "../components/AppLock";
+import { purpleHeader } from "../theme";
 
 const queryClient = new QueryClient();
 
@@ -41,9 +42,26 @@ export default function RootLayout() {
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="send" />
+          {/* Purple headers blend into each screen's purple Hero */}
+          <Stack.Screen
+            name="account"
+            options={{
+              ...purpleHeader,
+              headerShown: true,
+              title: "Account details",
+            }}
+          />
+          <Stack.Screen
+            name="passbook"
+            options={{ ...purpleHeader, headerShown: true, title: "e-Passbook" }}
+          />
           <Stack.Screen
             name="transaction/[txnId]"
-            options={{ headerShown: true, title: "Transaction details" }}
+            options={{
+              ...purpleHeader,
+              headerShown: true,
+              title: "Transaction details",
+            }}
           />
         </Stack.Protected>
       </Stack>

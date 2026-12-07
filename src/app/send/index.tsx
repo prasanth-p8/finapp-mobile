@@ -5,6 +5,9 @@ import { Field, Button } from "../../components/ui";
 import { lookupUpi } from "../../api/wallet";
 import { getErrorMessage } from "../../api/client";
 import { useAuthStore } from "../../store/auth";
+import { Ionicons } from "@expo/vector-icons";
+import { Hero, Card, themed } from "../../components/themed";
+import { colors } from "../../theme";
 
 export default function SendMoney() {
   const router = useRouter();
@@ -34,23 +37,40 @@ export default function SendMoney() {
   };
 
   return (
-    <View style={s.container}>
-      <Text style={s.sub}>Who do you want to pay?</Text>
-      <Field
-        label="Receiver UPI ID"
-        value={upi}
-        onChangeText={setUpi}
-        placeholder="name@finapp"
-        keyboardType="email-address"
-      />
-      {!!error && <Text style={s.error}>{error}</Text>}
-      <Button title="Continue" onPress={onContinue} loading={loading} />
+    <View style={themed.page}>
+      <Hero style={s.hero}>
+        <View style={s.icon}>
+          <Ionicons name="paper-plane" size={26} color={colors.primary} />
+        </View>
+        <Text style={themed.heroTitle}>Who do you want to pay?</Text>
+        <Text style={themed.heroSub}>Enter the receiver&apos;s UPI ID</Text>
+      </Hero>
+      <Card style={s.card}>
+        <Field
+          label="Receiver UPI ID"
+          value={upi}
+          onChangeText={setUpi}
+          placeholder="name@finapp"
+          keyboardType="email-address"
+        />
+        {!!error && <Text style={s.error}>{error}</Text>}
+        <Button title="Continue" onPress={onContinue} loading={loading} />
+      </Card>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: "#fff" },
-  sub: { fontSize: 16, color: "#374151", marginBottom: 18 },
-  error: { color: "#dc2626", marginBottom: 10 },
+  hero: { alignItems: "center", paddingBottom: 52 },
+  icon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  card: { marginHorizontal: 20, marginTop: -28, padding: 18 },
+  error: { color: colors.danger, marginBottom: 10 },
 });

@@ -1,7 +1,15 @@
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Button } from "../../components/ui";
+import {
+  Hero,
+  Section,
+  InfoRow,
+  StatusBadge,
+  themed,
+} from "../../components/themed";
 import { formatINR } from "../../utils/format";
+import { colors } from "../../theme";
 
 export default function Result() {
   const router = useRouter();
@@ -17,57 +25,80 @@ export default function Result() {
   const ok = p.status === "success";
 
   return (
-    <View style={s.container}>
-      <View style={[s.badge, { backgroundColor: ok ? "#dcfce7" : "#fee2e2" }]}>
-        <Text style={[s.badgeText, { color: ok ? "#16a34a" : "#dc2626" }]}>
-          {ok ? "✓" : "✕"}
+    <ScrollView style={themed.page} contentContainerStyle={{ paddingBottom: 32 }}>
+      <Hero
+        style={[s.hero, !ok && { backgroundColor: colors.danger }]}
+      >
+        <View style={s.badgeRing}>
+          <StatusBadge ok={ok} size={80} />
+        </View>
+        <Text style={s.title}>
+          {ok ? "Payment successful" : "Payment failed"}
         </Text>
-      </View>
-      <Text style={s.title}>
-        {ok ? "Payment successful" : "Payment failed"}
-      </Text>
-      <Text style={s.amount}>
-        {formatINR(Math.round(Number(p.amount) * 100))}
-      </Text>
-      <Text style={s.to}>
-        {ok ? "Paid to" : "To"} {p.toName}
-      </Text>
-      <Text style={s.upi}>{p.toUpi}</Text>
-      {!ok && <Text style={s.reason}>{p.reason}</Text>}
-      {ok && <Text style={s.txn}>Transaction ID: {p.txnId}</Text>}
+        <Text style={s.amount}>
+          {formatINR(Math.round(Number(p.amount) * 100))}
+        </Text>
+      </Hero>
 
-      <View style={{ width: "100%", marginTop: 36 }}>
+      <Section title="Payment details">
+        <InfoRow
+          icon="person-outline"
+          label={ok ? "Paid to" : "To"}
+          value={p.toName}
+        />
+        <InfoRow
+          icon="at-outline"
+          label="UPI ID"
+          value={p.toUpi}
+          last={!p.note && !(ok && p.txnId) && !(!ok && p.reason)}
+        />
+        {!!p.note && (
+          <InfoRow
+            icon="chatbubble-outline"
+            label="Note"
+            value={p.note}
+            last={!(ok && p.txnId) && !(!ok && p.reason)}
+          />
+        )}
+        {!ok && !!p.reason && (
+          <InfoRow
+            icon="alert-circle-outline"
+            label="Reason"
+            value={p.reason}
+            tint={colors.danger}
+            last
+          />
+        )}
+        {ok && !!p.txnId && (
+          <InfoRow
+            icon="receipt-outline"
+            label="Transaction ID"
+            value={p.txnId}
+            last
+          />
+        )}
+      </Section>
+
+      <View style={s.buttons}>
         <Button title="Done" onPress={() => router.replace("/")} />
         {!ok && (
           <View style={{ marginTop: 8 }}>
-            <Button title="Try again" onPress={() => router.replace("/send")} />
+            <Button
+              title="Try again"
+              variant="secondary"
+              onPress={() => router.replace("/send")}
+            />
           </View>
         )}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badge: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: { fontSize: 44, fontWeight: "800" },
-  title: { fontSize: 22, fontWeight: "800", color: "#111827", marginTop: 20 },
-  amount: { fontSize: 36, fontWeight: "800", color: "#111827", marginTop: 8 },
-  to: { fontSize: 16, color: "#374151", marginTop: 12 },
-  upi: { fontSize: 13, color: "#6b7280" },
-  reason: { color: "#dc2626", marginTop: 12, textAlign: "center" },
-  txn: { color: "#6b7280", marginTop: 16, fontSize: 12 },
+  hero: { alignItems: "center", paddingTop: 48, paddingBottom: 32 },
+  badgeRing: { padding: 6, borderRadius: 50, backgroundColor: "#fff" },
+  title: { fontSize: 22, fontWeight: "800", color: "#fff", marginTop: 16 },
+  amount: { fontSize: 36, fontWeight: "800", color: "#fff", marginTop: 6 },
+  buttons: { marginHorizontal: 20, marginTop: 28 },
 });

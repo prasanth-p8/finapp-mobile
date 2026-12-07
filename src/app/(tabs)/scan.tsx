@@ -16,6 +16,10 @@ import { lookupUpi } from "../../api/wallet";
 import { getErrorMessage } from "../../api/client";
 import { useAuthStore } from "../../store/auth";
 import { buildUpiQr, parseUpiQr } from "../../utils/upiQr";
+import { Ionicons } from "@expo/vector-icons";
+import { Hero } from "../../components/themed";
+import type { IconName } from "../../components/themed";
+import { colors } from "../../theme";
 
 type Mode = "scan" | "myqr";
 
@@ -73,19 +77,23 @@ export default function Scan() {
   };
 
   return (
-    <SafeAreaView style={s.safe} edges={["top"]}>
-      <View style={s.tabs}>
-        <Segment
-          label="Scan QR"
-          active={mode === "scan"}
-          onPress={() => setMode("scan")}
-        />
-        <Segment
-          label="My QR"
-          active={mode === "myqr"}
-          onPress={() => setMode("myqr")}
-        />
-      </View>
+    <SafeAreaView style={s.safe} edges={[]}>
+      <Hero style={{ paddingTop: 4, paddingBottom: 20 }}>
+        <View style={s.tabs}>
+          <Segment
+            label="Scan QR"
+            icon="scan-outline"
+            active={mode === "scan"}
+            onPress={() => setMode("scan")}
+          />
+          <Segment
+            label="My QR"
+            icon="qr-code-outline"
+            active={mode === "myqr"}
+            onPress={() => setMode("myqr")}
+          />
+        </View>
+      </Hero>
 
       {mode === "myqr" ? (
         <View style={s.qrWrap}>
@@ -93,16 +101,23 @@ export default function Scan() {
             <QRCode
               value={buildUpiQr(me?.upiId ?? "", me?.name ?? "")}
               size={220}
+              color={colors.primaryDark}
             />
+            <Text style={s.qrName}>{me?.name}</Text>
+            <Text style={s.qrUpi}>{me?.upiId}</Text>
           </View>
-          <Text style={s.qrName}>{me?.name}</Text>
-          <Text style={s.qrUpi}>{me?.upiId}</Text>
-          <Text style={s.hint}>Show this code to receive money</Text>
+          <View style={s.hintPill}>
+            <Ionicons name="arrow-down-circle-outline" size={16} color={colors.primary} />
+            <Text style={s.hint}>Show this code to receive money</Text>
+          </View>
         </View>
       ) : !permission ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color="#4f46e5" />
+        <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
       ) : !permission.granted ? (
         <View style={s.perm}>
+          <View style={s.permIcon}>
+            <Ionicons name="camera-outline" size={34} color={colors.primary} />
+          </View>
           <Text style={s.permText}>
             FinApp needs camera access to scan payment QR codes.
           </Text>
@@ -143,43 +158,63 @@ export default function Scan() {
 
 function Segment({
   label,
+  icon,
   active,
   onPress,
 }: {
   label: string;
+  icon: IconName;
   active: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable onPress={onPress} style={[s.seg, active && s.segActive]}>
+      <Ionicons
+        name={icon}
+        size={18}
+        color={active ? colors.primary : "#fff"}
+      />
       <Text style={[s.segText, active && s.segTextActive]}>{label}</Text>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#fff" },
+  safe: { flex: 1, backgroundColor: colors.surface },
   tabs: {
     flexDirection: "row",
-    margin: 20,
-    backgroundColor: "#f3f4f6",
-    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderRadius: 14,
     padding: 4,
   },
-  seg: { flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: "center" },
-  segActive: { backgroundColor: "#4f46e5" },
-  segText: { fontWeight: "700", color: "#4b5563" },
-  segTextActive: { color: "#fff" },
-  cameraWrap: { flex: 1, backgroundColor: "#000" },
+  seg: {
+    flex: 1,
+    flexDirection: "row",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segActive: { backgroundColor: "#fff" },
+  segText: { fontWeight: "700", color: "#fff" },
+  segTextActive: { color: colors.primary },
+  cameraWrap: {
+    flex: 1,
+    backgroundColor: "#000",
+    margin: 20,
+    borderRadius: 24,
+    overflow: "hidden",
+  },
   frame: {
     position: "absolute",
-    top: "22%",
+    top: "18%",
     alignSelf: "center",
-    width: 240,
-    height: 240,
+    width: 230,
+    height: 230,
     borderWidth: 3,
-    borderColor: "#fff",
-    borderRadius: 20,
+    borderColor: colors.primaryLight,
+    borderRadius: 24,
   },
   bottom: {
     position: "absolute",
@@ -195,22 +230,57 @@ const s = StyleSheet.create({
     fontWeight: "600",
   },
   scanError: { color: "#fca5a5" },
-  perm: { flex: 1, padding: 24, justifyContent: "center" },
+  perm: {
+    margin: 20,
+    padding: 24,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+    alignItems: "stretch",
+    shadowColor: colors.primary,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  permIcon: {
+    alignSelf: "center",
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
   permText: {
     fontSize: 16,
-    color: "#374151",
+    color: colors.text,
     marginBottom: 20,
     textAlign: "center",
   },
-  qrWrap: { flex: 1, alignItems: "center", paddingTop: 20 },
+  qrWrap: { flex: 1, alignItems: "center", paddingTop: 24 },
   qrCard: {
-    padding: 20,
-    borderRadius: 20,
+    padding: 24,
+    borderRadius: 24,
     backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
+    alignItems: "center",
+    shadowColor: colors.primary,
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
-  qrName: { fontSize: 20, fontWeight: "800", color: "#111827", marginTop: 20 },
-  qrUpi: { fontSize: 15, color: "#4f46e5", fontWeight: "600", marginTop: 4 },
-  hint: { color: "#6b7280", marginTop: 12 },
+  qrName: { fontSize: 20, fontWeight: "800", color: colors.text, marginTop: 18 },
+  qrUpi: { fontSize: 15, color: colors.primary, fontWeight: "600", marginTop: 4 },
+  hintPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
+  },
+  hint: { color: colors.primary, fontWeight: "600" },
 });

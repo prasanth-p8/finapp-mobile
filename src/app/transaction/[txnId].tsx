@@ -9,6 +9,14 @@ import { useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { getTransaction } from "../../api/wallet";
 import { formatINR, formatDateTime } from "../../utils/format";
+import {
+  Hero,
+  Section,
+  InfoRow,
+  StatusBadge,
+  themed,
+} from "../../components/themed";
+import { colors } from "../../theme";
 
 export default function TransactionDetail() {
   const { txnId } = useLocalSearchParams<{ txnId: string }>();
@@ -18,92 +26,84 @@ export default function TransactionDetail() {
   });
 
   if (q.isLoading)
-    return <ActivityIndicator style={{ marginTop: 40 }} color="#4f46e5" />;
+    return (
+      <View style={themed.page}>
+        <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
+      </View>
+    );
   if (q.isError || !q.data)
-    return <Text style={s.error}>Could not load this transaction.</Text>;
+    return (
+      <View style={themed.page}>
+        <Text style={s.error}>Could not load this transaction.</Text>
+      </View>
+    );
 
   const t = q.data;
   const sent = t.direction === "sent";
   const ok = t.status === "success";
 
   return (
-    <ScrollView contentContainerStyle={s.container}>
-      <View style={[s.badge, { backgroundColor: ok ? "#dcfce7" : "#fee2e2" }]}>
-        <Text style={[s.badgeText, { color: ok ? "#16a34a" : "#dc2626" }]}>
-          {ok ? "✓" : "✕"}
+    <ScrollView style={themed.page} contentContainerStyle={{ paddingBottom: 32 }}>
+      <Hero style={s.hero}>
+        <View style={s.badgeRing}>
+          <StatusBadge ok={ok} size={72} />
+        </View>
+        <Text style={s.amount}>
+          {ok ? (sent ? "-" : "+") : ""}
+          {formatINR(t.amount)}
         </Text>
-      </View>
-      <Text style={s.amount}>
-        {ok ? (sent ? "-" : "+") : ""}
-        {formatINR(t.amount)}
-      </Text>
-      <Text style={[s.status, { color: ok ? "#16a34a" : "#dc2626" }]}>
-        {ok ? (sent ? "Paid" : "Received") : "Failed"}
-      </Text>
+        <View style={s.pill}>
+          <Text style={s.pillText}>
+            {ok ? (sent ? "Paid" : "Received") : "Failed"}
+          </Text>
+        </View>
+      </Hero>
 
-      <View style={s.card}>
-        <Row
+      <Section title="Details">
+        <InfoRow
+          icon={sent ? "arrow-up-circle-outline" : "arrow-down-circle-outline"}
           label={sent ? "Paid to" : "Received from"}
           value={t.counterpartyName}
         />
-        <Row label="UPI ID" value={t.counterpartyUpi} />
-        <Row label="Date & time" value={formatDateTime(t.createdAt)} />
-        {!!t.note && <Row label="Note" value={t.note} />}
-        {!ok && !!t.failureReason && (
-          <Row label="Reason" value={t.failureReason} />
+        <InfoRow icon="at-outline" label="UPI ID" value={t.counterpartyUpi} />
+        <InfoRow
+          icon="time-outline"
+          label="Date & time"
+          value={formatDateTime(t.createdAt)}
+        />
+        {!!t.note && (
+          <InfoRow icon="chatbubble-outline" label="Note" value={t.note} />
         )}
-        <Row label="Transaction ID" value={t.txnId} last />
-      </View>
+        {!ok && !!t.failureReason && (
+          <InfoRow
+            icon="alert-circle-outline"
+            label="Reason"
+            value={t.failureReason}
+            tint={colors.danger}
+          />
+        )}
+        <InfoRow
+          icon="receipt-outline"
+          label="Transaction ID"
+          value={t.txnId}
+          last
+        />
+      </Section>
     </ScrollView>
   );
 }
 
-function Row({
-  label,
-  value,
-  last,
-}: {
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
-  return (
-    <View style={[s.row, !last && s.rowBorder]}>
-      <Text style={s.label}>{label}</Text>
-      <Text style={s.value}>{value}</Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  container: {
-    padding: 24,
-    alignItems: "center",
-    backgroundColor: "#fff",
-    flexGrow: 1,
+  hero: { alignItems: "center", paddingTop: 20 },
+  badgeRing: { padding: 6, borderRadius: 50, backgroundColor: "#fff" },
+  amount: { fontSize: 34, fontWeight: "800", color: "#fff", marginTop: 14 },
+  pill: {
+    backgroundColor: "rgba(255,255,255,0.18)",
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 20,
+    marginTop: 8,
   },
-  badge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 12,
-  },
-  badgeText: { fontSize: 34, fontWeight: "800" },
-  amount: { fontSize: 36, fontWeight: "800", color: "#111827", marginTop: 14 },
-  status: { fontSize: 15, fontWeight: "700", marginTop: 4 },
-  card: {
-    alignSelf: "stretch",
-    marginTop: 28,
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
-    borderRadius: 14,
-    paddingHorizontal: 16,
-  },
-  row: { paddingVertical: 14 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  label: { fontSize: 12, color: "#6b7280", marginBottom: 3 },
-  value: { fontSize: 15, color: "#111827", fontWeight: "600" },
-  error: { textAlign: "center", marginTop: 40, color: "#dc2626" },
+  pillText: { color: "#fff", fontWeight: "700" },
+  error: { textAlign: "center", marginTop: 40, color: colors.danger },
 });

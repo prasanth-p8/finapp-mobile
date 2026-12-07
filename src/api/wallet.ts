@@ -1,8 +1,19 @@
 import { api } from "./client";
-import type { Wallet, TxnPage, Txn } from "../types";
+import type { Wallet, TxnPage, Txn, AccountDetails } from "../types";
 
 export const getWallet = () =>
   api.get<Wallet>("/users/wallet").then((r) => r.data);
+
+export const getAccount = () =>
+  api.get<AccountDetails>("/users/account").then((r) => r.data);
+
+export const setAvatar = (avatar: string) =>
+  api
+    .put<{ avatar: string }>("/users/avatar", { avatar }, { timeout: 30000 })
+    .then((r) => r.data);
+
+export const removeAvatar = () =>
+  api.delete<{ avatar: null }>("/users/avatar").then((r) => r.data);
 
 export const getTransactions = (params?: {
   type?: "sent" | "received";

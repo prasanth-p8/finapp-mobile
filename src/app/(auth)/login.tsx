@@ -1,9 +1,19 @@
 import { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  KeyboardAvoidingView,
+  ScrollView,
+  Platform,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Screen, Field, PasswordField, Button } from "../../components/ui";
-import { BrandHeader } from "../../components/BrandHeader";
+import { Field, PasswordField, Button } from "../../components/ui";
+import { Hero, Card, themed } from "../../components/themed";
 import { LoginFooter } from "../../components/LoginFooter";
 import { login } from "../../api/auth";
 import { getErrorMessage } from "../../api/client";
@@ -34,74 +44,117 @@ export default function Login() {
   };
 
   return (
-    <Screen footer={<LoginFooter />}>
-      <BrandHeader />
+    // Purple behind the status bar; the page itself is the light surface
+    <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
+      <StatusBar style="light" />
+      <KeyboardAvoidingView
+        style={themed.page}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView
+          style={themed.page}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Hero style={s.hero}>
+            <View style={s.logoBox}>
+              <Image
+                source={require("../../../assets/images/finapp-logo.png")}
+                style={s.logo}
+                contentFit="contain"
+                accessibilityLabel="FinApp"
+              />
+            </View>
+            <Text style={s.tagline}>Fast, safe UPI payments</Text>
+          </Hero>
 
-      <View style={s.card}>
-        <View style={s.avatar}>
-          <Ionicons name="person" size={40} color={colors.primary} />
-        </View>
-        <Text style={s.title}>Welcome back</Text>
-        <Text style={s.sub}>Log in to continue</Text>
+          <Card style={s.card}>
+            <View style={s.avatar}>
+              <Ionicons name="person" size={38} color="#fff" />
+            </View>
+            <Text style={s.title}>Welcome back</Text>
+            <Text style={s.sub}>Log in to continue</Text>
 
-        <Field
-          label="Phone number"
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="number-pad"
-          maxLength={10}
-          placeholder="9999999999"
-        />
-        <PasswordField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Your password"
-          onSubmitEditing={onSubmit}
-        />
-        <Link href="/forgot-password" style={s.forgot}>
-          Forgot Password?
-        </Link>
+            <Field
+              label="Phone number"
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="number-pad"
+              maxLength={10}
+              placeholder="9999999999"
+            />
+            <PasswordField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Your password"
+              onSubmitEditing={onSubmit}
+            />
+            <Link href="/forgot-password" style={s.forgot}>
+              Forgot Password?
+            </Link>
 
-        {!!error && <Text style={s.error}>{error}</Text>}
-        <Button title="Log in" onPress={onSubmit} loading={loading} />
-      </View>
+            {!!error && (
+              <View style={s.errorBox}>
+                <Ionicons name="alert-circle" size={16} color={colors.danger} />
+                <Text style={s.error}>{error}</Text>
+              </View>
+            )}
+            <Button title="Log in" onPress={onSubmit} loading={loading} />
+          </Card>
 
-      <Link href="/register" style={s.link}>
-        New User? <Text style={s.linkStrong}>Register here</Text>
-      </Link>
-      <Link href="/reset-pin" style={[s.link, s.linkStrong]}>
-        Set PIN
-      </Link>
-    </Screen>
+          <View style={s.links}>
+            <Link href="/register" style={s.link}>
+              New User? <Text style={s.linkStrong}>Register here</Text>
+            </Link>
+            <Link href="/reset-pin" style={s.pinPill}>
+              <Text style={s.pinText}>Set PIN</Text>
+            </Link>
+          </View>
+        </ScrollView>
+        <LoginFooter />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.primary },
+  hero: { alignItems: "center", paddingTop: 28, paddingBottom: 72 },
+  // The logo artwork has a white background, so frame it in a white tile
+  logoBox: {
+    backgroundColor: "#fff",
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  logo: { width: 170, height: 79 },
+  tagline: {
+    color: colors.primaryLight,
+    fontSize: 14,
+    fontWeight: "700",
+    marginTop: 12,
+    letterSpacing: 0.3,
+    marginBottom: 12,
+  },
   card: {
-    backgroundColor: colors.bg,
-    borderRadius: 20,
-    padding: 20,
+    marginHorizontal: 20,
+    marginTop: -44,
+    paddingHorizontal: 20,
     paddingTop: 52,
-    marginTop: 36,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+    paddingBottom: 20,
   },
   avatar: {
     position: "absolute",
-    top: -40,
+    top: -38,
     alignSelf: "center",
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.primarySoft,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: colors.primary,
     borderWidth: 4,
-    borderColor: colors.bg,
+    borderColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -120,17 +173,30 @@ const s = StyleSheet.create({
   },
   forgot: {
     color: colors.primary,
-    fontWeight: "600",
+    fontWeight: "700",
     alignSelf: "flex-end",
     marginTop: -6,
+    marginBottom: 14,
+  },
+  errorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.dangerSoft,
+    borderRadius: 10,
+    padding: 10,
     marginBottom: 12,
   },
-  error: { color: colors.danger, marginBottom: 10 },
-  link: {
-    color: colors.muted,
-    textAlign: "center",
-    marginTop: 18,
-    fontWeight: "600",
+  error: { flex: 1, color: colors.danger, fontSize: 13 },
+  links: { alignItems: "center", gap: 14, marginTop: 20 },
+  link: { color: colors.muted, fontWeight: "600" },
+  linkStrong: { color: colors.primary, fontWeight: "800" },
+  pinPill: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    overflow: "hidden",
   },
-  linkStrong: { color: colors.primary },
+  pinText: { color: colors.primary, fontWeight: "800" },
 });

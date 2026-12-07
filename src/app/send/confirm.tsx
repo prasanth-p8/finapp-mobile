@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Hero, Card, themed } from "../../components/themed";
+import { colors } from "../../theme";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
@@ -69,40 +72,48 @@ export default function Confirm() {
   };
 
   return (
-    <View style={s.container}>
-      <Text style={s.label}>Paying {toName}</Text>
-      <Text style={s.upi}>{toUpi}</Text>
-      <Text style={s.amount}>
-        {formatINR(Math.round(Number(amount) * 100))}
-      </Text>
-      {!!note && <Text style={s.note}>“{note}”</Text>}
+    <ScrollView style={themed.page} contentContainerStyle={{ paddingBottom: 24 }}>
+      <Hero style={s.hero}>
+        <Text style={themed.heroSub}>Paying {toName}</Text>
+        <Text style={s.upi}>{toUpi}</Text>
+        <Text style={s.amount}>
+          {formatINR(Math.round(Number(amount) * 100))}
+        </Text>
+        {!!note && <Text style={s.note}>“{note}”</Text>}
+      </Hero>
 
-      <Text style={s.enter}>
-        {loading ? "Processing…" : "Enter your UPI PIN"}
-      </Text>
-      {!!error && <Text style={s.error}>{error}</Text>}
+      <Card style={s.card}>
+        <View style={s.enterRow}>
+          <Ionicons name="lock-closed" size={16} color={colors.primary} />
+          <Text style={s.enter}>
+            {loading ? "Processing…" : "Enter your UPI PIN"}
+          </Text>
+        </View>
+        {!!error && <Text style={s.error}>{error}</Text>}
 
-      <PinPad
-        value={pin}
-        onChange={setPin}
-        onComplete={submit}
-        disabled={loading}
-      />
-    </View>
+        <PinPad
+          value={pin}
+          onChange={setPin}
+          onComplete={submit}
+          disabled={loading}
+        />
+      </Card>
+    </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    backgroundColor: "#fff",
+  hero: { alignItems: "center", paddingBottom: 48 },
+  upi: { fontSize: 13, color: "#fff", fontWeight: "600", marginTop: 2 },
+  amount: { fontSize: 38, fontWeight: "800", color: "#fff", marginTop: 12 },
+  note: { color: colors.primaryLight, marginTop: 4 },
+  card: { marginHorizontal: 20, marginTop: -26, paddingVertical: 18 },
+  enterRow: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
   },
-  label: { fontSize: 16, color: "#374151", marginTop: 8 },
-  upi: { fontSize: 13, color: "#6b7280" },
-  amount: { fontSize: 38, fontWeight: "800", color: "#111827", marginTop: 12 },
-  note: { color: "#6b7280", marginTop: 4 },
-  enter: { fontSize: 15, fontWeight: "600", color: "#4f46e5", marginTop: 28 },
-  error: { color: "#dc2626", marginTop: 8, textAlign: "center" },
+  enter: { fontSize: 15, fontWeight: "700", color: colors.primary },
+  error: { color: colors.danger, marginTop: 8, textAlign: "center" },
 });

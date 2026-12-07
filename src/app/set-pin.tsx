@@ -6,6 +6,9 @@ import { setPin as savePin } from "../api/auth";
 import { getErrorMessage } from "../api/client";
 import { useAuthStore } from "../store/auth";
 import { colors } from "../theme";
+import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
+import { Hero, Card, themed } from "../components/themed";
 
 export default function SetPin() {
   const setUser = useAuthStore((s) => s.setUser);
@@ -49,46 +52,63 @@ export default function SetPin() {
 
   return (
     <SafeAreaView style={s.safe}>
-      <View style={s.container}>
-        <Text style={s.title}>
-          {step === "create" ? "Create your UPI PIN" : "Confirm your UPI PIN"}
-        </Text>
-        <Text style={s.sub}>
-          {step === "create"
-            ? "Choose a 4-digit PIN. You will enter it to approve every payment."
-            : "Enter the same PIN again to confirm."}
-        </Text>
-        {!!error && <Text style={s.error}>{error}</Text>}
-        {loading ? (
-          <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
-        ) : (
-          <PinPad value={pin} onChange={setPin} onComplete={onComplete} />
-        )}
+      <StatusBar style="light" />
+      <View style={themed.page}>
+        <Hero style={s.hero}>
+          <View style={s.icon}>
+            <Ionicons name="lock-closed" size={28} color={colors.primary} />
+          </View>
+          <Text style={s.title}>
+            {step === "create" ? "Create your UPI PIN" : "Confirm your UPI PIN"}
+          </Text>
+          <Text style={s.sub}>
+            {step === "create"
+              ? "Choose a 4-digit PIN. You will enter it to approve every payment."
+              : "Enter the same PIN again to confirm."}
+          </Text>
+        </Hero>
+        <Card style={s.card}>
+          {!!error && <Text style={s.error}>{error}</Text>}
+          {loading ? (
+            <ActivityIndicator
+              style={{ marginVertical: 40 }}
+              color={colors.primary}
+            />
+          ) : (
+            <PinPad value={pin} onChange={setPin} onComplete={onComplete} />
+          )}
+        </Card>
       </View>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  container: {
-    flex: 1,
-    padding: 24,
+  // Purple behind the status bar; the page itself is the light surface
+  safe: { flex: 1, backgroundColor: colors.primary },
+  hero: { alignItems: "center", paddingTop: 32, paddingBottom: 52 },
+  icon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 14,
   },
   title: {
     fontSize: 24,
     fontWeight: "800",
-    color: colors.text,
+    color: "#fff",
     textAlign: "center",
   },
   sub: {
     fontSize: 14,
-    color: colors.muted,
+    color: colors.primaryLight,
     textAlign: "center",
     marginTop: 8,
     paddingHorizontal: 12,
   },
-  error: { color: colors.danger, marginTop: 14, textAlign: "center" },
+  card: { marginHorizontal: 20, marginTop: -28, paddingVertical: 12 },
+  error: { color: colors.danger, marginTop: 12, textAlign: "center" },
 });

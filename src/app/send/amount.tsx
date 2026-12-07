@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { Text, ScrollView, StyleSheet } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Field, Button } from "../../components/ui";
 import { useWallet } from "../../hooks/useWallet";
 import { formatINR } from "../../utils/format";
+import { Avatar } from "../../components/Avatar";
+import { Hero, Card, themed } from "../../components/themed";
+import { colors } from "../../theme";
 
 export default function Amount() {
   const router = useRouter();
@@ -34,64 +37,56 @@ export default function Amount() {
   };
 
   return (
-    <View style={s.container}>
-      <View style={s.receiver}>
-        <View style={s.avatar}>
-          <Text style={s.avatarText}>{toName?.[0]?.toUpperCase()}</Text>
-        </View>
-        <View>
-          <Text style={s.name}>{toName}</Text>
-          <Text style={s.upi}>{toUpi}</Text>
-        </View>
-      </View>
+    <ScrollView
+      style={themed.page}
+      contentContainerStyle={{ paddingBottom: 32 }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Hero style={s.hero}>
+        <Avatar name={toName} size={64} />
+        <Text style={s.name}>Paying {toName}</Text>
+        <Text style={themed.heroSub}>{toUpi}</Text>
+      </Hero>
 
-      <Field
-        label="Amount (₹)"
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="decimal-pad"
-        placeholder="0.00"
-        style={s.amountInput}
-      />
-      {wallet.data && (
-        <Text style={s.balance}>
-          Available: {formatINR(wallet.data.balance)}
-        </Text>
-      )}
-      <Field
-        label="Note (optional)"
-        value={note}
-        onChangeText={setNote}
-        maxLength={60}
-        placeholder="What's it for?"
-        autoCapitalize="sentences"
-      />
-      {!!error && <Text style={s.error}>{error}</Text>}
-      <Button title="Proceed" onPress={onContinue} />
-    </View>
+      <Card style={s.card}>
+        <Field
+          label="Amount (₹)"
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          style={s.amountInput}
+        />
+        {wallet.data && (
+          <Text style={s.balance}>
+            Available: {formatINR(wallet.data.balance)}
+          </Text>
+        )}
+        <Field
+          label="Note (optional)"
+          value={note}
+          onChangeText={setNote}
+          maxLength={60}
+          placeholder="What's it for?"
+          autoCapitalize="sentences"
+        />
+        {!!error && <Text style={s.error}>{error}</Text>}
+        <Button title="Proceed" onPress={onContinue} />
+      </Card>
+    </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: "#fff" },
-  receiver: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 24,
+  hero: { alignItems: "center", paddingBottom: 52 },
+  name: { color: "#fff", fontSize: 20, fontWeight: "800", marginTop: 10 },
+  card: { marginHorizontal: 20, marginTop: -28, padding: 18 },
+  amountInput: { fontSize: 28, fontWeight: "700", color: colors.primary },
+  balance: {
+    color: colors.muted,
+    fontSize: 13,
+    marginTop: -6,
+    marginBottom: 16,
   },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#eef2ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { color: "#4f46e5", fontWeight: "800", fontSize: 18 },
-  name: { fontSize: 17, fontWeight: "700", color: "#111827" },
-  upi: { fontSize: 13, color: "#6b7280" },
-  amountInput: { fontSize: 28, fontWeight: "700" },
-  balance: { color: "#6b7280", fontSize: 13, marginTop: -6, marginBottom: 16 },
-  error: { color: "#dc2626", marginBottom: 10 },
+  error: { color: colors.danger, marginBottom: 10 },
 });
