@@ -13,9 +13,8 @@
     "android": {
       "package": "com.prasanth.finapp",
       "adaptiveIcon": {
-        "backgroundColor": "#402cdd",
+        "backgroundColor": "#4f46e5",
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,

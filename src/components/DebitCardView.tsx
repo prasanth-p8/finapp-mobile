@@ -1,6 +1,13 @@
+import { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
-import Svg, { Defs, LinearGradient, Stop, Rect, Circle } from "react-native-svg";
+import type { LayoutChangeEvent, StyleProp, ViewStyle } from "react-native";
+import Svg, {
+  Defs,
+  LinearGradient,
+  Stop,
+  Rect,
+  Circle,
+} from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme";
 
@@ -17,19 +24,52 @@ export function GradientCard({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  // Android sizes a "100%" SVG before the card's final layout, so the
+  // gradient came out smaller than the card. Measure the card and draw the
+  // SVG at its exact pixel size instead.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setSize((old) => (old && old.w === w && old.h === h ? old : { w, h }));
+  };
+
   return (
-    <View style={[s.card, style]}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={colors.primary} />
-            <Stop offset="1" stopColor={colors.primaryDark} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" rx={RADIUS} fill={`url(#${id})`} />
-        <Circle cx="90%" cy="5%" r="34%" fill="#fff" fillOpacity={0.08} />
-        <Circle cx="5%" cy="110%" r="40%" fill="#fff" fillOpacity={0.06} />
-      </Svg>
+    <View style={[s.card, style]} onLayout={onLayout}>
+      {size && (
+        <Svg
+          style={StyleSheet.absoluteFill}
+          width={size.w}
+          height={size.h}
+          viewBox={`0 0 ${size.w} ${size.h}`}
+        >
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={colors.primary} />
+              <Stop offset="1" stopColor={colors.primaryDark} />
+            </LinearGradient>
+          </Defs>
+          <Rect
+            width={size.w}
+            height={size.h}
+            rx={RADIUS}
+            fill={`url(#${id})`}
+          />
+          <Circle
+            cx={size.w * 0.9}
+            cy={size.h * 0.05}
+            r={size.w * 0.3}
+            fill="#fff"
+            fillOpacity={0.08}
+          />
+          <Circle
+            cx={size.w * 0.05}
+            cy={size.h * 1.1}
+            r={size.w * 0.36}
+            fill="#fff"
+            fillOpacity={0.06}
+          />
+        </Svg>
+      )}
       {children}
     </View>
   );
@@ -124,6 +164,7 @@ export function DebitCardView({
 const s = StyleSheet.create({
   card: {
     borderRadius: RADIUS,
+    backgroundColor: colors.primaryDark,
     padding: 18,
     shadowColor: colors.primaryDark,
     shadowOpacity: 0.35,

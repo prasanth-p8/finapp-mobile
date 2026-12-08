@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
+import * as ScreenCapture from "expo-screen-capture";
 import { Stack } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth";
@@ -18,6 +19,17 @@ export default function RootLayout() {
 
   useEffect(() => {
     bootstrapSession();
+  }, []);
+
+  // Like bank apps: block screenshots and screen recording on every screen
+  // (Android shows a black image and a blank recent-apps preview). On iOS
+  // also blur the app in the app switcher. Not available on web.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    ScreenCapture.preventScreenCaptureAsync("finapp").catch(() => {});
+    if (Platform.OS === "ios") {
+      ScreenCapture.enableAppSwitcherProtectionAsync(0.8).catch(() => {});
+    }
   }, []);
 
   if (!hydrated) {
