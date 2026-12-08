@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import type { Txn } from "../types";
 import { formatINR, formatDate } from "../utils/format";
+import { RemoteAvatar } from "./Avatar";
 
 export function TransactionItem({ txn }: { txn: Txn }) {
   const sent = txn.direction === "sent";
@@ -10,11 +11,11 @@ export function TransactionItem({ txn }: { txn: Txn }) {
 
   return (
     <View style={s.row}>
-      <View style={s.avatar}>
-        <Text style={s.avatarText}>
-          {txn.counterpartyName?.[0]?.toUpperCase() ?? "?"}
-        </Text>
-      </View>
+      <RemoteAvatar
+        name={txn.counterpartyName}
+        photoUrl={txn.counterpartyPhotoUrl}
+        size={42}
+      />
       <View style={{ flex: 1 }}>
         <Text style={s.name}>
           {sent ? "To " : "From "}
@@ -41,15 +42,6 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
   },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#eef2ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { color: "#4f46e5", fontWeight: "800", fontSize: 16 },
   name: { fontSize: 15, fontWeight: "600", color: "#111827" },
   meta: { fontSize: 12, color: "#6b7280", marginTop: 2 },
   failed: { fontSize: 12, color: "#dc2626", marginTop: 2 },

@@ -12,7 +12,6 @@ export function AppLock() {
   const locked = useLockStore((s) => s.locked);
   const lock = useLockStore((s) => s.lock);
   const unlock = useLockStore((s) => s.unlock);
-  const disable = useLockStore((s) => s.disable);
   const signOut = useAuthStore((s) => s.signOut);
 
   const backgroundedAt = useRef<number | null>(null);
@@ -55,9 +54,9 @@ export function AppLock() {
         <View style={{ marginTop: 10 }}>
           <Button
             title="Log out"
-            onPress={async () => {
-              await disable();
-              await signOut();
+            onPress={() => {
+              unlock();
+              signOut(); // back to the MPIN screen
             }}
           />
         </View>

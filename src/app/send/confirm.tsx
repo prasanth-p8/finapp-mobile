@@ -1,20 +1,25 @@
 import { useState } from "react";
 import { View, Text, ScrollView, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { Hero, Card, themed } from "../../components/themed";
-import { colors } from "../../theme";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import axios from "axios";
+import { isAxiosError } from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { PinPad } from "../../components/PinPad";
+import { IconCard, ErrorBox } from "../../components/AuthLayout";
+import { Hero, themed } from "../../components/themed";
 import { sendMoney } from "../../api/wallet";
 import { getErrorMessage } from "../../api/client";
+import { showMessage } from "../../components/Dialog";
 import { formatINR } from "../../utils/format";
+import { RemoteAvatar } from "../../components/Avatar";
+import { PinLockBanner } from "../../components/PinLockBanner";
+import { usePinLock } from "../../hooks/usePinLock";
+import { colors } from "../../theme";
 
 export default function Confirm() {
   const router = useRouter();
   const qc = useQueryClient();
-  const { toUpi, toName, amount, note } = useLocalSearchParams<{
+  const { toUpi, toName, toPhoto, amount, note } = useLocalSearchParams<{
+    toPhoto?: string;
     toUpi: string;
     toName: string;
     amount: string;
@@ -24,6 +29,7 @@ export default function Confirm() {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const pinLock = usePinLock(); // UPI PIN locked after 3 wrong PINs
 
   const goToResult = (params: Record<string, string>) =>
     router.replace({ pathname: "/send/result", params });
@@ -45,14 +51,28 @@ export default function Confirm() {
         txnId: res.transaction.txnId,
         amount,
         toName,
+        toPhoto: toPhoto ?? "",
         toUpi,
         note: note ?? "",
       });
     } catch (e) {
-      const status = axios.isAxiosError(e) ? e.response?.status : undefined;
+      const status = isAxiosError(e) ? e.response?.status : undefined;
       const message = getErrorMessage(e);
-      if (status === 401 || status === 423) {
-        // Wrong PIN or locked: stay here and let the user retry
+      if (status === 423) {
+        // PIN locked (3 wrong tries): no point staying here. Explain,
+        // then go home once the user taps OK.
+        setPin("");
+        await showMessage(
+          "UPI PIN locked",
+          `${message}.\n\nYou can also reset your UPI PIN from Profile > Security.`,
+          {
+            danger: true,
+            icon: "lock-closed",
+          },
+        );
+        router.replace("/");
+      } else if (status === 401) {
+        // Wrong PIN: stay here and let the user retry
         setError(message);
         setPin("");
       } else {
@@ -62,6 +82,7 @@ export default function Confirm() {
           reason: message,
           amount,
           toName,
+          toPhoto: toPhoto ?? "",
           toUpi,
           note: note ?? "",
         });
@@ -72,48 +93,70 @@ export default function Confirm() {
   };
 
   return (
-    <ScrollView style={themed.page} contentContainerStyle={{ paddingBottom: 24 }}>
+    <ScrollView
+      style={themed.page}
+      contentContainerStyle={{ paddingBottom: 24 }}
+    >
       <Hero style={s.hero}>
-        <Text style={themed.heroSub}>Paying {toName}</Text>
-        <Text style={s.upi}>{toUpi}</Text>
+        {/* Who you're paying: photo (or initial) in a white ring */}
+        <View style={s.avatarRing}>
+          <RemoteAvatar name={toName} photoUrl={toPhoto} size={56} />
+        </View>
+        <Text style={s.payee} numberOfLines={1}>
+          Paying {toName}
+        </Text>
+        <Text style={themed.heroSub} numberOfLines={1}>
+          {toUpi}
+        </Text>
         <Text style={s.amount}>
           {formatINR(Math.round(Number(amount) * 100))}
         </Text>
         {!!note && <Text style={s.note}>“{note}”</Text>}
       </Hero>
 
-      <Card style={s.card}>
-        <View style={s.enterRow}>
-          <Ionicons name="lock-closed" size={16} color={colors.primary} />
-          <Text style={s.enter}>
-            {loading ? "Processing…" : "Enter your UPI PIN"}
-          </Text>
+      <IconCard
+        icon="lock-closed"
+        title={
+          pinLock.locked
+            ? "UPI PIN locked"
+            : loading
+              ? "Processing…"
+              : "Enter your UPI PIN"
+        }
+        subtitle={
+          pinLock.locked
+            ? `Too many wrong PINs. Try again in ${pinLock.minsLeft} min, or reset your UPI PIN below.`
+            : "Your PIN approves this payment. Never share it with anyone."
+        }
+      >
+        <ErrorBox message={error} />
+        {/* Keypad is off while locked; it comes back when the lock ends */}
+        <View style={pinLock.locked && s.padLocked}>
+          <PinPad
+            value={pin}
+            onChange={setPin}
+            onComplete={submit}
+            disabled={loading || pinLock.locked}
+          />
         </View>
-        {!!error && <Text style={s.error}>{error}</Text>}
+      </IconCard>
 
-        <PinPad
-          value={pin}
-          onChange={setPin}
-          onComplete={submit}
-          disabled={loading}
-        />
-      </Card>
+      {/* Shown only while the UPI PIN is locked; tap to reset it */}
+      <PinLockBanner />
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  hero: { alignItems: "center", paddingBottom: 48 },
-  upi: { fontSize: 13, color: "#fff", fontWeight: "600", marginTop: 2 },
-  amount: { fontSize: 38, fontWeight: "800", color: "#fff", marginTop: 12 },
-  note: { color: colors.primaryLight, marginTop: 4 },
-  card: { marginHorizontal: 20, marginTop: -26, paddingVertical: 18 },
-  enterRow: {
-    flexDirection: "row",
+  padLocked: { opacity: 0.35 },
+  hero: {
+    marginBottom: 20,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    paddingTop: 20,
+    paddingBottom: 72,
   },
-  enter: { fontSize: 15, fontWeight: "700", color: colors.primary },
-  error: { color: colors.danger, marginTop: 8, textAlign: "center" },
+  avatarRing: { padding: 3, borderRadius: 40, backgroundColor: "#fff" },
+  payee: { color: "#fff", fontSize: 17, fontWeight: "700", marginTop: 10 },
+  amount: { fontSize: 38, fontWeight: "800", color: "#fff", marginTop: 8 },
+  note: { color: colors.primaryLight, marginTop: 4 },
 });

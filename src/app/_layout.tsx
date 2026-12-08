@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth";
 import { bootstrapSession } from "../api/auth";
 import { AppLock } from "../components/AppLock";
+import { DialogHost } from "../components/Dialog";
 import { purpleHeader } from "../theme";
 
 const queryClient = new QueryClient();
@@ -13,6 +14,7 @@ export default function RootLayout() {
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const hydrated = useAuthStore((s) => s.hydrated);
+  const device = useAuthStore((s) => s.device);
 
   useEffect(() => {
     bootstrapSession();
@@ -26,15 +28,28 @@ export default function RootLayout() {
     );
   }
 
+  // Real banking-app flow:
+  //  - registered phone, no session  -> MPIN unlock
+  //  - new phone, no session         -> phone + password login / sign-up
+  //  - session, phone not registered -> set login MPIN (registers the phone)
+  //  - then the 4-digit UPI PIN if not set, then the app
   const loggedIn = !!token && !!user;
-  const needsPin = loggedIn && !user?.hasPin;
-  const ready = loggedIn && !!user?.hasPin;
+  const registered = !!device;
+  const needsMpin = loggedIn && !registered;
+  const needsPin = loggedIn && registered && !user?.hasPin;
+  const ready = loggedIn && registered && !!user?.hasPin;
 
   return (
     <QueryClientProvider client={queryClient}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!loggedIn}>
+        <Stack.Protected guard={!loggedIn && registered}>
+          <Stack.Screen name="unlock" />
+        </Stack.Protected>
+        <Stack.Protected guard={!loggedIn && !registered}>
           <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={needsMpin}>
+          <Stack.Screen name="setup-mpin" />
         </Stack.Protected>
         <Stack.Protected guard={needsPin}>
           <Stack.Screen name="set-pin" />
@@ -52,8 +67,41 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="about"
+            options={{ ...purpleHeader, headerShown: true, title: "About" }}
+          />
+          <Stack.Screen
+            name="deactivate"
+            options={{
+              ...purpleHeader,
+              headerShown: true,
+              title: "Deactivate account",
+            }}
+          />
+          {/* Profile > Security */}
+          <Stack.Screen
+            name="security/password"
+            options={{
+              ...purpleHeader,
+              headerShown: true,
+              title: "Change password",
+            }}
+          />
+          <Stack.Screen
+            name="security/upi-pin"
+            options={{ ...purpleHeader, headerShown: true, title: "UPI PIN" }}
+          />
+          <Stack.Screen
+            name="security/mpin"
+            options={{ ...purpleHeader, headerShown: true, title: "MPIN" }}
+          />
+          <Stack.Screen
             name="passbook"
-            options={{ ...purpleHeader, headerShown: true, title: "e-Passbook" }}
+            options={{
+              ...purpleHeader,
+              headerShown: true,
+              title: "e-Passbook",
+            }}
           />
           <Stack.Screen
             name="transaction/[txnId]"
@@ -66,6 +114,7 @@ export default function RootLayout() {
         </Stack.Protected>
       </Stack>
       {ready && <AppLock />}
+      <DialogHost />
     </QueryClientProvider>
   );
 }

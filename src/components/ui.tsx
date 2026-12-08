@@ -8,41 +8,8 @@ import {
   ActivityIndicator,
   StyleSheet,
   View,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "../theme";
-
-export function Screen({
-  children,
-  footer,
-}: {
-  children: React.ReactNode;
-  footer?: React.ReactNode; // pinned below the scroll area; handles its own bottom inset
-}) {
-  return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      edges={footer ? ["top", "left", "right"] : undefined}
-    >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <ScrollView
-          contentContainerStyle={s.screen}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
-        {footer}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
 
 export function Field(props: TextInputProps & { label: string }) {
   const { label, style, ...rest } = props;
@@ -131,7 +98,6 @@ export function Button({
 }
 
 const s = StyleSheet.create({
-  screen: { flexGrow: 1, justifyContent: "center", padding: 24 },
   label: { fontSize: 13, color: "#374151", marginBottom: 6, fontWeight: "600" },
   input: {
     borderWidth: 1,

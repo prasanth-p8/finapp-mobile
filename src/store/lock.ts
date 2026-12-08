@@ -18,7 +18,9 @@ export const useLockStore = create<LockState>((set) => ({
   locked: false,
   load: async () => {
     const on = (await storage.get(KEY)) === "1";
-    set({ enabled: on, locked: on }); // locked at app start if the lock is on
+    // Not locked at launch: the MPIN screen already guards app start.
+    // The lock kicks in when the app returns from the background.
+    set({ enabled: on, locked: false });
   },
   enable: async () => {
     await storage.set(KEY, "1");

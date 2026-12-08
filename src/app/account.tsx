@@ -6,7 +6,6 @@ import {
   RefreshControl,
   ActivityIndicator,
   Pressable,
-  Alert,
   StyleSheet,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,10 +16,12 @@ import { setAvatar, removeAvatar } from "../api/wallet";
 import { getErrorMessage } from "../api/client";
 import { Avatar } from "../components/Avatar";
 import { MaskedNumber } from "../components/MaskedNumber";
+import { PinLockBanner } from "../components/PinLockBanner";
 import { Hero, Section, InfoRow, themed } from "../components/themed";
 import { formatDateTime } from "../utils/format";
 import type { AccountDetails as Account } from "../types";
 import { colors } from "../theme";
+import { choose, showMessage } from "../components/Dialog";
 
 const MAX_PHOTO_CHARS = 300_000; // matches the server limit
 
@@ -49,18 +50,27 @@ export default function AccountDetails() {
     const type = asset.mimeType === "image/png" ? "png" : "jpeg";
     const dataUri = `data:image/${type};base64,${asset.base64}`;
     if (dataUri.length > MAX_PHOTO_CHARS) {
-      return Alert.alert(
+      return showMessage(
         "Photo too large",
         "Please choose a smaller photo or crop it closer.",
+        { danger: true },
       );
     }
 
+    const hadPhoto = !!q.data?.avatar;
     setSaving(true);
     try {
       const { avatar } = await setAvatar(dataUri);
       updatePhoto(avatar);
+      showMessage(
+        hadPhoto ? "Profile photo updated" : "Profile photo added",
+        "Your new photo now shows on your profile and to people you pay.",
+        { icon: "checkmark-circle" },
+      );
     } catch (e) {
-      Alert.alert("Could not update photo", getErrorMessage(e));
+      showMessage("Could not update photo", getErrorMessage(e), {
+        danger: true,
+      });
     } finally {
       setSaving(false);
     }
@@ -71,20 +81,33 @@ export default function AccountDetails() {
     try {
       await removeAvatar();
       updatePhoto(null);
+      showMessage(
+        "Profile photo removed",
+        "Your initial will show in place of your photo.",
+        { icon: "checkmark-circle" },
+      );
     } catch (e) {
-      Alert.alert("Could not remove photo", getErrorMessage(e));
+      showMessage("Could not remove photo", getErrorMessage(e), {
+        danger: true,
+      });
     } finally {
       setSaving(false);
     }
   };
 
-  const onEditPhoto = () => {
+  const onEditPhoto = async () => {
     if (!q.data?.avatar) return pickPhoto();
-    Alert.alert("Profile photo", undefined, [
-      { text: "Choose new photo", onPress: pickPhoto },
-      { text: "Remove photo", style: "destructive", onPress: deletePhoto },
-      { text: "Cancel", style: "cancel" },
-    ]);
+    const pick = await choose(
+      "Profile photo",
+      [
+        { key: "new", text: "Choose new photo" },
+        { key: "remove", text: "Remove photo", style: "destructive" },
+        { key: "cancel", text: "Cancel", style: "cancel" },
+      ],
+      { icon: "camera" },
+    );
+    if (pick === "new") pickPhoto();
+    else if (pick === "remove") deletePhoto();
   };
 
   if (q.isLoading) {
@@ -97,7 +120,9 @@ export default function AccountDetails() {
   if (q.isError || !q.data) {
     return (
       <Pressable style={themed.page} onPress={() => q.refetch()}>
-        <Text style={s.error}>Could not load account details. Tap to retry.</Text>
+        <Text style={s.error}>
+          Could not load account details. Tap to retry.
+        </Text>
       </Pressable>
     );
   }
@@ -141,6 +166,9 @@ export default function AccountDetails() {
         <Text style={themed.heroSub}>{a.upiId}</Text>
       </Hero>
 
+      {/* Shown only while the UPI PIN is locked; tap to reset it */}
+      <PinLockBanner />
+
       <Section title="Account information">
         <InfoRow
           icon="card-outline"
@@ -155,7 +183,11 @@ export default function AccountDetails() {
             />
           }
         />
-        <InfoRow icon="wallet-outline" label="Account type" value={a.accountType} />
+        <InfoRow
+          icon="wallet-outline"
+          label="Account type"
+          value={a.accountType}
+        />
         <InfoRow icon="business-outline" label="IFSC" value={a.ifsc} />
         <InfoRow icon="location-outline" label="Branch" value={a.branch} />
         <InfoRow

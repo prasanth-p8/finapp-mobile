@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Text, StyleSheet, Alert } from "react-native";
+import { Text } from "react-native";
+import { showMessage } from "../../components/Dialog";
 import { Link, router } from "expo-router";
-import { Screen, Field, PasswordField, Button } from "../../components/ui";
-import { BrandHeader } from "../../components/BrandHeader";
-import { LoginFooter } from "../../components/LoginFooter";
+import { Field, PasswordField, Button } from "../../components/ui";
+import { AuthLayout, ErrorBox, authLinks } from "../../components/AuthLayout";
 import { resetPin } from "../../api/auth";
 import { getErrorMessage } from "../../api/client";
-import { colors } from "../../theme";
 
 // Set or reset the UPI PIN from the login screen. The logged-in first-time
 // flow lives in app/set-pin.tsx; this one verifies the password instead.
@@ -28,7 +27,10 @@ export default function ResetPin() {
     setLoading(true);
     try {
       const { message } = await resetPin(phone, password, pin);
-      Alert.alert("PIN updated", message);
+      // Success pop-up; back to log in only after OK
+      await showMessage("UPI PIN changed", message, {
+        icon: "checkmark-circle",
+      });
       router.replace("/login");
     } catch (e) {
       setError(getErrorMessage(e));
@@ -38,12 +40,17 @@ export default function ResetPin() {
   };
 
   return (
-    <Screen footer={<LoginFooter />}>
-      <BrandHeader compact />
-      <Text style={s.title}>Set UPI PIN</Text>
-      <Text style={s.sub}>
-        Verify your account with your password, then choose a new 4-digit PIN.
-      </Text>
+    <AuthLayout
+      compact
+      icon="lock-closed"
+      title="Set UPI PIN"
+      subtitle="Verify your account with your password, then choose a new 4-digit PIN."
+      below={
+        <Link href="/login" style={authLinks.link}>
+          Done here? <Text style={authLinks.strong}>Back to log in</Text>
+        </Link>
+      }
+    >
       <Field
         label="Phone number"
         value={phone}
@@ -58,6 +65,9 @@ export default function ResetPin() {
         onChangeText={setPassword}
         placeholder="Your password"
       />
+      <Link href="/forgot-password" style={authLinks.forgot}>
+        Forgot Password?
+      </Link>
       <PasswordField
         label="New PIN"
         value={pin}
@@ -74,37 +84,8 @@ export default function ResetPin() {
         maxLength={4}
         placeholder="Re-enter PIN"
       />
-      {!!error && <Text style={s.error}>{error}</Text>}
+      <ErrorBox message={error} />
       <Button title="Save PIN" onPress={onSubmit} loading={loading} />
-      <Link href="/forgot-password" style={s.link}>
-        Forgot Password?
-      </Link>
-      <Link href="/login" style={s.link}>
-        Back to log in
-      </Link>
-    </Screen>
+    </AuthLayout>
   );
 }
-
-const s = StyleSheet.create({
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: colors.text,
-    textAlign: "center",
-  },
-  sub: {
-    fontSize: 15,
-    color: colors.muted,
-    marginBottom: 24,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  error: { color: colors.danger, marginBottom: 10 },
-  link: {
-    color: colors.primary,
-    textAlign: "center",
-    marginTop: 18,
-    fontWeight: "600",
-  },
-});

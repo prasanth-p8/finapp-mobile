@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import { Text } from "react-native";
 import { Link } from "expo-router";
-import { Screen, Field, PasswordField, Button } from "../../components/ui";
-import { BrandHeader } from "../../components/BrandHeader";
-import { LoginFooter } from "../../components/LoginFooter";
+import { Field, PasswordField, Button } from "../../components/ui";
+import { AuthLayout, ErrorBox, authLinks } from "../../components/AuthLayout";
 import { register } from "../../api/auth";
 import { getErrorMessage } from "../../api/client";
 import { useAuthStore } from "../../store/auth";
@@ -43,10 +42,17 @@ export default function Register() {
   };
 
   return (
-    <Screen footer={<LoginFooter />}>
-      <BrandHeader compact />
-      <Text style={s.title}>Create account</Text>
-      <Text style={s.sub}>You get ₹10,000 of demo money</Text>
+    <AuthLayout
+      compact
+      icon="person-add"
+      title="Create account"
+      subtitle="You get ₹10,000 of demo money"
+      below={
+        <Link href="/login" style={authLinks.link}>
+          Already have an account? <Text style={authLinks.strong}>Log in</Text>
+        </Link>
+      }
+    >
       <Field
         label="Full name"
         value={name}
@@ -76,34 +82,8 @@ export default function Register() {
         onChangeText={setPassword}
         placeholder="At least 6 characters"
       />
-      {!!error && <Text style={s.error}>{error}</Text>}
+      <ErrorBox message={error} />
       <Button title="Sign up" onPress={onSubmit} loading={loading} />
-      <Link href="/login" style={s.link}>
-        Already have an account? Log in
-      </Link>
-    </Screen>
+    </AuthLayout>
   );
 }
-
-const s = StyleSheet.create({
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#111827",
-    textAlign: "center",
-  },
-  sub: {
-    fontSize: 15,
-    color: "#6b7280",
-    marginBottom: 24,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  error: { color: "#dc2626", marginBottom: 10 },
-  link: {
-    color: "#4f46e5",
-    textAlign: "center",
-    marginTop: 18,
-    fontWeight: "600",
-  },
-});

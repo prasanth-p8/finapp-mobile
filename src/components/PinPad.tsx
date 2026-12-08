@@ -69,11 +69,12 @@ const s = StyleSheet.create({
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    width: 288,
+    width: "100%",
+    maxWidth: 288, // fits narrow phones inside a padded card
     alignSelf: "center",
   },
   key: {
-    width: 96,
+    width: "33.333%",
     height: 72,
     alignItems: "center",
     justifyContent: "center",

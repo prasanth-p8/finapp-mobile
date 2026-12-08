@@ -1,16 +1,20 @@
 import { useState } from "react";
-import { Text, ScrollView, StyleSheet } from "react-native";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Field, Button } from "../../components/ui";
+import { IconCard, ErrorBox } from "../../components/AuthLayout";
+import { RemoteAvatar } from "../../components/Avatar";
+import { Hero, themed } from "../../components/themed";
 import { useWallet } from "../../hooks/useWallet";
+import { usePinLock } from "../../hooks/usePinLock";
+import { PinLockBanner } from "../../components/PinLockBanner";
 import { formatINR } from "../../utils/format";
-import { Avatar } from "../../components/Avatar";
-import { Hero, Card, themed } from "../../components/themed";
 import { colors } from "../../theme";
 
 export default function Amount() {
   const router = useRouter();
-  const { toUpi, toName } = useLocalSearchParams<{
+  const { toUpi, toName, toPhoto } = useLocalSearchParams<{
+    toPhoto?: string; // API photo link, "" when none
     toUpi: string;
     toName: string;
   }>();
@@ -18,6 +22,7 @@ export default function Amount() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const pinLock = usePinLock(); // UPI PIN locked after 3 wrong PINs
 
   const onContinue = () => {
     setError("");
@@ -30,9 +35,15 @@ export default function Amount() {
     if (wallet.data && Math.round(value * 100) > wallet.data.balance) {
       return setError("Insufficient balance");
     }
+    // The PIN step would refuse it anyway, so stop here
+    if (pinLock.locked) {
+      return setError(
+        `Your UPI PIN is locked. Try again in ${pinLock.minsLeft} min, or reset it below.`,
+      );
+    }
     router.push({
       pathname: "/send/confirm",
-      params: { toUpi, toName, amount, note },
+      params: { toUpi, toName, toPhoto: toPhoto ?? "", amount, note },
     });
   };
 
@@ -41,14 +52,24 @@ export default function Amount() {
       style={themed.page}
       contentContainerStyle={{ paddingBottom: 32 }}
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
     >
       <Hero style={s.hero}>
-        <Avatar name={toName} size={64} />
-        <Text style={s.name}>Paying {toName}</Text>
-        <Text style={themed.heroSub}>{toUpi}</Text>
+        <Text style={themed.heroSub}>Available balance</Text>
+        <Text style={s.balance}>
+          {wallet.data ? formatINR(wallet.data.balance) : "—"}
+        </Text>
       </Hero>
 
-      <Card style={s.card}>
+      <IconCard
+        badge={
+          <View style={s.avatarRing}>
+            <RemoteAvatar name={toName} photoUrl={toPhoto} size={64} />
+          </View>
+        }
+        title={`Paying ${toName}`}
+        subtitle={toUpi}
+      >
         <Field
           label="Amount (₹)"
           value={amount}
@@ -57,11 +78,6 @@ export default function Amount() {
           placeholder="0.00"
           style={s.amountInput}
         />
-        {wallet.data && (
-          <Text style={s.balance}>
-            Available: {formatINR(wallet.data.balance)}
-          </Text>
-        )}
         <Field
           label="Note (optional)"
           value={note}
@@ -70,23 +86,24 @@ export default function Amount() {
           placeholder="What's it for?"
           autoCapitalize="sentences"
         />
-        {!!error && <Text style={s.error}>{error}</Text>}
+        <ErrorBox message={error} />
         <Button title="Proceed" onPress={onContinue} />
-      </Card>
+      </IconCard>
+
+      {/* Shown only while the UPI PIN is locked; tap to reset it */}
+      <PinLockBanner />
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  hero: { alignItems: "center", paddingBottom: 52 },
-  name: { color: "#fff", fontSize: 20, fontWeight: "800", marginTop: 10 },
-  card: { marginHorizontal: 20, marginTop: -28, padding: 18 },
-  amountInput: { fontSize: 28, fontWeight: "700", color: colors.primary },
-  balance: {
-    color: colors.muted,
-    fontSize: 13,
-    marginTop: -6,
-    marginBottom: 16,
+  hero: {
+    marginBottom: 20,
+    alignItems: "center",
+    paddingTop: 20,
+    paddingBottom: 72,
   },
-  error: { color: colors.danger, marginBottom: 10 },
+  balance: { color: "#fff", fontSize: 26, fontWeight: "900", marginTop: 4 },
+  avatarRing: { padding: 4, borderRadius: 40, backgroundColor: "#fff" },
+  amountInput: { fontSize: 28, fontWeight: "700", color: colors.primary },
 });

@@ -35,7 +35,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "FinApp uses Face ID to unlock the app."
+          "faceIDPermission": "FinApp uses Face ID to unlock the app and log you in."
         }
       ],
       [
@@ -47,7 +47,18 @@
           "backgroundColor": "#402cdd"
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "FinApp uses Face ID to unlock the app and log you in."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "FinApp uses your contacts so you can pick who to pay."
+        }
+      ],
       "expo-font"
     ],
     "experiments": {

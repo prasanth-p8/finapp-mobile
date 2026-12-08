@@ -6,7 +6,8 @@ export type User = {
   upiId: string;
   accountNumber: string | null;
   balance: number; // paise
-  hasPin: boolean;
+  hasPin: boolean; // 4-digit UPI PIN for payments
+  hasMpin?: boolean; // 6-digit login MPIN
 };
 
 export type Wallet = {
@@ -25,6 +26,7 @@ export type Txn = {
   note: string;
   counterpartyName: string;
   counterpartyUpi: string;
+  counterpartyPhotoUrl?: string | null; // API link; null -> initial
   createdAt: string;
 };
 
@@ -40,6 +42,7 @@ export type AccountDetails = {
   openedAt: string;
   avatar: string | null; // data URI; null shows the name initial
   balance: number; // paise
+  pinLockedUntil: string | null; // set while the UPI PIN is locked
   debitCard: { number: string; expiry: string; holder: string };
 };
 

@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
-import { Text, StyleSheet, Alert } from "react-native";
+import { Text } from "react-native";
+import { showMessage } from "../../components/Dialog";
 import { Link, router } from "expo-router";
-import { Screen, Field, PasswordField, Button } from "../../components/ui";
-import { BrandHeader } from "../../components/BrandHeader";
-import { LoginFooter } from "../../components/LoginFooter";
+import { Field, PasswordField, Button } from "../../components/ui";
+import {
+  AuthLayout,
+  ErrorBox,
+  InfoBox,
+  authLinks,
+} from "../../components/AuthLayout";
 import { forgotPassword, resetPassword } from "../../api/auth";
 import { getErrorMessage } from "../../api/client";
 import { colors } from "../../theme";
@@ -53,7 +58,10 @@ export default function ForgotPassword() {
     setLoading(true);
     try {
       const { message } = await resetPassword(phone, otp, password);
-      Alert.alert("Password updated", message);
+      // Success pop-up; back to log in only after OK
+      await showMessage("Password changed", message, {
+        icon: "checkmark-circle",
+      });
       router.replace("/login");
     } catch (e) {
       setError(getErrorMessage(e));
@@ -63,15 +71,21 @@ export default function ForgotPassword() {
   };
 
   return (
-    <Screen footer={<LoginFooter />}>
-      <BrandHeader compact />
-      <Text style={s.title}>Forgot password</Text>
-      <Text style={s.sub}>
-        {step === "phone"
+    <AuthLayout
+      compact
+      icon={step === "phone" ? "key" : "mail-open"}
+      title="Forgot password"
+      subtitle={
+        step === "phone"
           ? "Enter your registered phone number and we'll email you an OTP."
-          : "Enter the OTP sent to your registered email and choose a new password. Check your spam folder if you don't see it."}
-      </Text>
-
+          : "Enter the OTP sent to your registered email and choose a new password. Check your spam folder if you don't see it."
+      }
+      below={
+        <Link href="/login" style={authLinks.link}>
+          Remembered it? <Text style={authLinks.strong}>Back to log in</Text>
+        </Link>
+      }
+    >
       {step === "phone" ? (
         <>
           <Field
@@ -82,12 +96,12 @@ export default function ForgotPassword() {
             maxLength={10}
             placeholder="9999999999"
           />
-          {!!error && <Text style={s.error}>{error}</Text>}
+          <ErrorBox message={error} />
           <Button title="Send OTP" onPress={sendOtp} loading={loading} />
         </>
       ) : (
         <>
-          {!!info && <Text style={s.info}>{info}</Text>}
+          <InfoBox message={info} />
           <Field
             label="OTP"
             value={otp}
@@ -108,19 +122,22 @@ export default function ForgotPassword() {
             onChangeText={setConfirm}
             placeholder="Re-enter password"
           />
-          {!!error && <Text style={s.error}>{error}</Text>}
+          <ErrorBox message={error} />
           <Button title="Reset password" onPress={onReset} loading={loading} />
           {cooldown > 0 ? (
-            <Text style={[s.link, { color: colors.muted }]}>
+            <Text style={[authLinks.inCard, { color: colors.muted }]}>
               Resend OTP in {cooldown}s
             </Text>
           ) : (
-            <Text style={s.link} onPress={loading ? undefined : sendOtp}>
+            <Text
+              style={authLinks.inCard}
+              onPress={loading ? undefined : sendOtp}
+            >
               Didn&apos;t get it? Resend OTP
             </Text>
           )}
           <Text
-            style={s.link}
+            style={authLinks.inCard}
             onPress={() => {
               setStep("phone");
               setOtp("");
@@ -132,41 +149,6 @@ export default function ForgotPassword() {
           </Text>
         </>
       )}
-
-      <Link href="/login" style={s.link}>
-        Back to log in
-      </Link>
-    </Screen>
+    </AuthLayout>
   );
 }
-
-const s = StyleSheet.create({
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: colors.text,
-    textAlign: "center",
-  },
-  sub: {
-    fontSize: 15,
-    color: colors.muted,
-    marginBottom: 24,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  info: {
-    backgroundColor: colors.primarySoft,
-    color: colors.primary,
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 14,
-    fontWeight: "600",
-  },
-  error: { color: colors.danger, marginBottom: 10 },
-  link: {
-    color: colors.primary,
-    textAlign: "center",
-    marginTop: 18,
-    fontWeight: "600",
-  },
-});

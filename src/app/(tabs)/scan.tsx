@@ -6,26 +6,34 @@ import {
   StyleSheet,
   ActivityIndicator,
   Linking,
+  ScrollView,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import QRCode from "react-native-qrcode-svg";
-import { Button } from "../../components/ui";
-import { lookupUpi } from "../../api/wallet";
+import { Button, Field } from "../../components/ui";
+import { ContactPickButton } from "../../components/ContactPickButton";
+import { RecentContacts } from "../../components/RecentContacts";
+import { PinLockBanner } from "../../components/PinLockBanner";
+import { lookupUpi, lookupPhone } from "../../api/wallet";
 import { getErrorMessage } from "../../api/client";
 import { useAuthStore } from "../../store/auth";
 import { buildUpiQr, parseUpiQr } from "../../utils/upiQr";
 import { Ionicons } from "@expo/vector-icons";
 import { Hero } from "../../components/themed";
+import { IconCard, ErrorBox } from "../../components/AuthLayout";
+import { Avatar } from "../../components/Avatar";
+import { useAccount } from "../../hooks/useAccount";
 import type { IconName } from "../../components/themed";
 import { colors } from "../../theme";
 
-type Mode = "scan" | "myqr";
+type Mode = "scan" | "mobile" | "myqr";
 
 export default function Scan() {
   const router = useRouter();
   const me = useAuthStore((s) => s.user);
+  const account = useAccount(); // for the profile photo on My QR
   const [permission, requestPermission] = useCameraPermissions();
   const [mode, setMode] = useState<Mode>("scan");
   const [focused, setFocused] = useState(false);
@@ -65,7 +73,11 @@ export default function Scan() {
       const receiver = await lookupUpi(upi);
       router.push({
         pathname: "/send/amount",
-        params: { toUpi: receiver.upiId, toName: receiver.name },
+        params: {
+          toUpi: receiver.upiId,
+          toName: receiver.name,
+          toPhoto: receiver.photoUrl ?? "",
+        },
       });
       release(1500);
     } catch (e) {
@@ -78,13 +90,19 @@ export default function Scan() {
 
   return (
     <SafeAreaView style={s.safe} edges={[]}>
-      <Hero style={{ paddingTop: 4, paddingBottom: 20 }}>
+      <Hero style={s.hero}>
         <View style={s.tabs}>
           <Segment
             label="Scan QR"
             icon="scan-outline"
             active={mode === "scan"}
             onPress={() => setMode("scan")}
+          />
+          <Segment
+            label="Mobile"
+            icon="call-outline"
+            active={mode === "mobile"}
+            onPress={() => setMode("mobile")}
           />
           <Segment
             label="My QR"
@@ -95,64 +113,171 @@ export default function Scan() {
         </View>
       </Hero>
 
-      {mode === "myqr" ? (
-        <View style={s.qrWrap}>
-          <View style={s.qrCard}>
-            <QRCode
-              value={buildUpiQr(me?.upiId ?? "", me?.name ?? "")}
-              size={220}
-              color={colors.primaryDark}
-            />
-            <Text style={s.qrName}>{me?.name}</Text>
-            <Text style={s.qrUpi}>{me?.upiId}</Text>
-          </View>
-          <View style={s.hintPill}>
-            <Ionicons name="arrow-down-circle-outline" size={16} color={colors.primary} />
-            <Text style={s.hint}>Show this code to receive money</Text>
-          </View>
-        </View>
+      {mode === "mobile" ? (
+        <PayToMobile />
+      ) : mode === "myqr" ? (
+        <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
+          <IconCard
+            badge={
+              <View style={s.avatarRing}>
+                <Avatar
+                  name={me?.name}
+                  photo={account.data?.avatar}
+                  size={64}
+                />
+              </View>
+            }
+            title={me?.name ?? ""}
+            subtitle={me?.upiId}
+          >
+            <View style={s.qrBox}>
+              <QRCode
+                value={buildUpiQr(me?.upiId ?? "", me?.name ?? "")}
+                size={200}
+                color={colors.primaryDark}
+              />
+            </View>
+            <View style={s.hintPill}>
+              <Ionicons
+                name="arrow-down-circle-outline"
+                size={16}
+                color={colors.primary}
+              />
+              <Text style={s.hint}>Show this code to receive money</Text>
+            </View>
+          </IconCard>
+        </ScrollView>
       ) : !permission ? (
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
       ) : !permission.granted ? (
-        <View style={s.perm}>
-          <View style={s.permIcon}>
-            <Ionicons name="camera-outline" size={34} color={colors.primary} />
-          </View>
-          <Text style={s.permText}>
-            FinApp needs camera access to scan payment QR codes.
-          </Text>
-          {permission.canAskAgain ? (
-            <Button title="Allow camera" onPress={requestPermission} />
-          ) : (
-            <Button
-              title="Open settings"
-              onPress={() => Linking.openSettings()}
-            />
-          )}
-        </View>
-      ) : (
-        <View style={s.cameraWrap}>
-          {focused && (
-            <CameraView
-              style={StyleSheet.absoluteFill}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={onScanned}
-            />
-          )}
-          <View style={s.frame} pointerEvents="none" />
-          <View style={s.bottom}>
-            {checking ? (
-              <ActivityIndicator color="#fff" />
+        <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
+          <IconCard
+            icon="camera"
+            title="Allow camera access"
+            subtitle="FinApp needs the camera to scan payment QR codes."
+          >
+            {permission.canAskAgain ? (
+              <Button title="Allow camera" onPress={requestPermission} />
             ) : (
-              <Text style={[s.scanText, !!error && s.scanError]}>
-                {error || "Point the camera at a payment QR code"}
-              </Text>
+              <Button
+                title="Open settings"
+                onPress={() => Linking.openSettings()}
+              />
             )}
+          </IconCard>
+        </ScrollView>
+      ) : (
+        // Camera card overlapping the hero, with the same round badge on top
+        <View style={s.cameraOuter}>
+          <View style={s.cameraWrap}>
+            {focused && (
+              <CameraView
+                style={StyleSheet.absoluteFill}
+                facing="back"
+                barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+                onBarcodeScanned={onScanned}
+              />
+            )}
+            <View style={s.frame} pointerEvents="none" />
+            <View style={s.bottom}>
+              {checking ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={[s.scanText, !!error && s.scanError]}>
+                  {error || "Point the camera at a payment QR code"}
+                </Text>
+              )}
+            </View>
           </View>
+          <View style={s.badgeSlot} pointerEvents="none">
+            <View style={s.badge}>
+              <Ionicons name="scan" size={30} color="#fff" />
+            </View>
+          </View>
+          {/* Shown only while the UPI PIN is locked */}
+          <PinLockBanner style={s.scanLock} />
         </View>
       )}
     </SafeAreaView>
+  );
+}
+
+// Pay someone by their registered mobile number (same as Send money)
+function PayToMobile() {
+  const router = useRouter();
+  const me = useAuthStore((s) => s.user);
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const onContinue = async () => {
+    setError("");
+    // Accept "98765 43210", "+91 9876543210" or "09876543210"
+    let digits = phone.replace(/\D/g, "");
+    if (digits.length === 12 && digits.startsWith("91"))
+      digits = digits.slice(2);
+    if (digits.length === 11 && digits.startsWith("0"))
+      digits = digits.slice(1);
+    if (!/^\d{10}$/.test(digits))
+      return setError("Enter a valid 10-digit mobile number");
+    if (digits === me?.phone)
+      return setError("You cannot send money to yourself");
+
+    setLoading(true);
+    try {
+      const receiver = await lookupPhone(digits);
+      router.push({
+        pathname: "/send/amount",
+        params: {
+          toUpi: receiver.upiId,
+          toName: receiver.name,
+          toPhoto: receiver.photoUrl ?? "",
+        },
+      });
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <ScrollView
+      contentContainerStyle={{ paddingBottom: 28 }}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
+      <IconCard
+        icon="call"
+        title="Pay to mobile number"
+        subtitle="Enter the mobile number registered with FinApp"
+      >
+        <Field
+          label="Receiver mobile number"
+          value={phone}
+          onChangeText={setPhone}
+          placeholder="9876543210"
+          keyboardType="phone-pad"
+          maxLength={14}
+          onSubmitEditing={onContinue}
+        />
+        <ContactPickButton
+          onPicked={(c) => {
+            setPhone(c.phone);
+            setError("");
+          }}
+        />
+        <ErrorBox message={error} />
+        <Button title="Continue" onPress={onContinue} loading={loading} />
+      </IconCard>
+      {/* Shown only while the UPI PIN is locked */}
+      <PinLockBanner />
+      <RecentContacts />
+      <View style={s.hintPill}>
+        <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
+        <Text style={s.hint}>You&apos;ll see their name before you pay</Text>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -171,7 +296,7 @@ function Segment({
     <Pressable onPress={onPress} style={[s.seg, active && s.segActive]}>
       <Ionicons
         name={icon}
-        size={18}
+        size={16}
         color={active ? colors.primary : "#fff"}
       />
       <Text style={[s.segText, active && s.segTextActive]}>{label}</Text>
@@ -190,35 +315,62 @@ const s = StyleSheet.create({
   seg: {
     flex: 1,
     flexDirection: "row",
-    gap: 6,
+    gap: 5,
     paddingVertical: 10,
     borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
   },
   segActive: { backgroundColor: "#fff" },
-  segText: { fontWeight: "700", color: "#fff" },
+  segText: { fontWeight: "700", color: "#fff", fontSize: 13 },
   segTextActive: { color: colors.primary },
+  hero: { paddingTop: 4, paddingBottom: 84 },
+  cameraOuter: {
+    flex: 1,
+    marginHorizontal: 20,
+    marginTop: -44,
+    marginBottom: 20,
+  },
+  // Locked banner under the camera, inside the card's side margins
+  scanLock: { marginHorizontal: 0, marginTop: 12 },
   cameraWrap: {
     flex: 1,
     backgroundColor: "#000",
-    margin: 20,
     borderRadius: 24,
     overflow: "hidden",
+    borderWidth: 4,
+    borderColor: "#fff",
+  },
+  badgeSlot: {
+    position: "absolute",
+    top: -36,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+  badge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.primary,
+    borderWidth: 4,
+    borderColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
   },
   frame: {
     position: "absolute",
-    top: "18%",
+    top: "22%",
     alignSelf: "center",
-    width: 230,
-    height: 230,
+    width: 220,
+    height: 220,
     borderWidth: 3,
     borderColor: colors.primaryLight,
     borderRadius: 24,
   },
   bottom: {
     position: "absolute",
-    bottom: 40,
+    bottom: 32,
     left: 20,
     right: 20,
     alignItems: "center",
@@ -230,53 +382,21 @@ const s = StyleSheet.create({
     fontWeight: "600",
   },
   scanError: { color: "#fca5a5" },
-  perm: {
-    margin: 20,
-    padding: 24,
-    borderRadius: 20,
-    backgroundColor: "#fff",
-    alignItems: "stretch",
-    shadowColor: colors.primary,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  permIcon: {
+  avatarRing: { padding: 4, borderRadius: 40, backgroundColor: "#fff" },
+  qrBox: {
     alignSelf: "center",
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  permText: {
-    fontSize: 16,
-    color: colors.text,
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  qrWrap: { flex: 1, alignItems: "center", paddingTop: 24 },
-  qrCard: {
-    padding: 24,
-    borderRadius: 24,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: "#fff",
-    alignItems: "center",
-    shadowColor: colors.primary,
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
   },
-  qrName: { fontSize: 20, fontWeight: "800", color: colors.text, marginTop: 18 },
-  qrUpi: { fontSize: 15, color: colors.primary, fontWeight: "600", marginTop: 4 },
   hintPill: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "center",
     gap: 6,
-    marginTop: 20,
+    marginTop: 18,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,

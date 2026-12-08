@@ -14,11 +14,16 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
 import { useWallet } from "../../hooks/useWallet";
 import { useAccount } from "../../hooks/useAccount";
-import { useRecentTransactions } from "../../hooks/useTransactions";
+import { PinLockBanner } from "../../components/PinLockBanner";
+import {
+  useRecentTransactions,
+  useRecentContacts,
+} from "../../hooks/useTransactions";
 import { TransactionItem } from "../../components/TransactionItem";
 import { MaskedNumber } from "../../components/MaskedNumber";
 import { Avatar } from "../../components/Avatar";
 import { Hero, Card, Section, themed } from "../../components/themed";
+import { RecentContacts } from "../../components/RecentContacts";
 import Svg, { Circle, Path } from "react-native-svg";
 import type { IconName } from "../../components/themed";
 import { formatINR } from "../../utils/format";
@@ -32,6 +37,7 @@ export default function Home() {
   const wallet = useWallet();
   const account = useAccount(); // for the profile photo
   const recent = useRecentTransactions(5);
+  const people = useRecentContacts(); // shared with the "Pay again" row
   const [showBalance, setShowBalance] = useState(false);
 
   // Refresh whenever the tab comes into view (e.g. after a payment),
@@ -41,6 +47,7 @@ export default function Home() {
       setShowBalance(false);
       wallet.refetch();
       recent.refetch();
+      people.refetch();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
   );
@@ -49,6 +56,7 @@ export default function Home() {
   const onRefresh = () => {
     wallet.refetch();
     recent.refetch();
+    people.refetch();
     account.refetch();
   };
 
@@ -81,7 +89,11 @@ export default function Home() {
               accessibilityRole="button"
               accessibilityLabel="Open account details"
             >
-              <Avatar name={user?.name} photo={account.data?.avatar} size={48} />
+              <Avatar
+                name={user?.name}
+                photo={account.data?.avatar}
+                size={48}
+              />
             </Pressable>
           </View>
         </Hero>
@@ -90,8 +102,20 @@ export default function Home() {
           <View style={s.banner}>
             {/* Soft primary waves in the top-right corner */}
             <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-              <Circle cx="100%" cy="0%" r="34%" fill={colors.primary} fillOpacity={0.08} />
-              <Circle cx="92%" cy="0%" r="22%" fill={colors.primary} fillOpacity={0.08} />
+              <Circle
+                cx="100%"
+                cy="0%"
+                r="34%"
+                fill={colors.primary}
+                fillOpacity={0.08}
+              />
+              <Circle
+                cx="92%"
+                cy="0%"
+                r="22%"
+                fill={colors.primary}
+                fillOpacity={0.08}
+              />
               <Path
                 d="M0 175 Q 90 140 180 170 T 400 160 L 400 400 L 0 400 Z"
                 fill={colors.primary}
@@ -168,7 +192,11 @@ export default function Home() {
                   {user?.upiId}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={colors.primary}
+              />
             </Pressable>
           </View>
         </View>
@@ -191,6 +219,10 @@ export default function Home() {
           />
         </Card>
 
+        <PinLockBanner />
+
+        <RecentContacts title="Pay again" />
+
         <Image
           source={require("../../../assets/images/finapp-logo.png")}
           style={s.logo}
@@ -200,7 +232,10 @@ export default function Home() {
 
         <Section
           title="Recent transactions"
-          action={{ label: "View all", onPress: () => router.push("/passbook") }}
+          action={{
+            label: "View all",
+            onPress: () => router.push("/passbook"),
+          }}
           style={{ marginTop: 4 }}
         >
           {recent.isLoading ? (
